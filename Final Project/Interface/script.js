@@ -130,35 +130,119 @@ function setupDashboard() {
     };
     
     // Helper to set Display
-    const setDisplay = (id, style) => {
-        const el = document.getElementById(id);
-        if (el) el.style.display = style;
-    };
+    function setupDashboard() {
+    const container = document.getElementById('dash-content');
+    if (!container) return;
+    
+    container.innerHTML = "";
 
+    // Helper functions
+    const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    const setDisplay = (id, style) => { const el = document.getElementById(id); if (el) el.style.display = style; };
+
+    // Fill Basic Profile in Settings
     setText('set-user', currentUser.username);
     setText('set-role', currentUser.role);
     setText('set-addr', currentUser.address);
     
-    if(currentUser.role === 'student') {
+    // ============================================
+    // LOGIC: PROFESSOR
+    // ============================================
+    if(currentUser.role === 'professor') {
+        // 1. Disable SmartGrid (Hide Sidebar Item)
+        setDisplay('nav-smartgrid', 'none'); 
+        
+        // 2. Enable Resource Upload
+        setDisplay('resource-upload-box', 'block');
+        
+        // 3. Hide Student Settings
+        setDisplay('hobby-settings', 'none');
+        setDisplay('class-settings', 'none');
+
+        // 4. GENERATE FULL PROFESSOR DASHBOARD (All Features)
+        container.innerHTML = `
+            <h2>PROFESSOR CONTROL PANEL</h2>
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-val">120</div><div class="stat-label">Students</div></div>
+                <div class="stat-card"><div class="stat-val" id="p-hw-count">0</div><div class="stat-label">Active HW</div></div>
+                <div class="stat-card"><div class="stat-val" id="p-abs-count">0</div><div class="stat-label">My Absences</div></div>
+            </div>
+
+            <div class="grid-layout">
+                <div class="card">
+                    <h3>Attendance Input</h3>
+                    <input type="text" id="attName" placeholder="Student ID/Name" class="input-control">
+                    <select id="attStatus" class="input-control"><option>Present</option><option>Absent</option><option>Late</option></select>
+                    <button onclick="profAction('attendance')">Record Data</button>
+                </div>
+
+                <div class="card">
+                    <h3>Announce Absence</h3>
+                    <input type="date" id="absDate" class="input-control">
+                    <input type="text" id="absReason" placeholder="Reason (e.g. Conference)" class="input-control">
+                    <button onclick="profAction('announce')">Broadcast</button>
+                </div>
+
+                <div class="card">
+                    <h3>Assign Homework</h3>
+                    <input type="text" id="hwTitle" placeholder="Title" class="input-control">
+                    <input type="date" id="hwDue" class="input-control">
+                    <select id="hwPrio" class="input-control"><option value="normal">Normal</option><option value="high">High Priority</option></select>
+                    <button onclick="profAction('homework')">Assign</button>
+                </div>
+
+                <div class="card">
+                    <h3>Gradebook</h3>
+                    <input type="text" id="grName" placeholder="Student" class="input-control">
+                    <input type="text" id="grSub" placeholder="Subject" class="input-control">
+                    <input type="number" id="grVal" placeholder="Grade (0-20)" class="input-control">
+                    <button onclick="profAction('grade')">Submit</button>
+                </div>
+
+                <div class="card">
+                    <h3>Broadcast Message</h3>
+                    <input type="text" id="msgContent" placeholder="Message to class..." class="input-control">
+                    <button onclick="profAction('message')">Send Notification</button>
+                </div>
+
+                <div class="card">
+                    <h3>Excuses Inbox</h3>
+                    <div id="profExcusesList">Loading...</div>
+                </div>
+            </div>
+        `;
+        updateProfLists(); // Load data
+    } 
+    
+    // ============================================
+    // LOGIC: STUDENT
+    // ============================================
+    else {
+        // 1. Enable SmartGrid
+        setDisplay('nav-smartgrid', 'flex'); 
+        
+        // 2. Show Student Settings
         setDisplay('hobby-settings', 'block');
         setDisplay('class-settings', 'block');
+        setDisplay('resource-upload-box', 'none');
         
+        // Populate specific inputs
         const hInput = document.getElementById('editHobbiesInput');
         if(hInput) hInput.value = currentUser.hobbies || "";
         
         setText('current-class-display', currentUser.class_group || "None");
-        
         const cInput = document.getElementById('editClassInput');
         if(cInput) cInput.value = currentUser.class_group || "1A";
-        
-        // Student HTML
+
+        // 3. GENERATE STUDENT DASHBOARD
         container.innerHTML = `
             <h2>STUDENT OVERVIEW</h2>
             <div class="stats-grid">
                 <div class="stat-card"><div class="stat-val" id="s-hw-count">0</div><div class="stat-label">Assignments</div></div>
                 <div class="stat-card"><div class="stat-val">--</div><div class="stat-label">Avg Grade</div></div>
             </div>
-             <div class="grid-layout">
+
+            <div class="grid-layout">
                 <div class="card">
                     <h3>Active Homework</h3>
                     <div id="studentHwList">Loading...</div>
@@ -169,49 +253,20 @@ function setupDashboard() {
                 </div>
                 <div class="card">
                     <h3>Hometown Visit</h3>
+                    <p style="font-size:12px;color:gray;margin-bottom:10px;">Plan return to ${currentUser.address}</p>
                     <input type="date" id="visitDate" class="input-control">
-                    <button onclick="studentAction('visit')">Schedule</button>
+                    <button onclick="studentAction('visit')">Schedule Trip</button>
                     <div id="visitList" style="margin-top:10px;"></div>
                 </div>
-            </div>
-        `;
-        updateStudentLists();
-    } else {
-        setDisplay('resource-upload-box', 'block');
-        // Prof HTML
-        container.innerHTML = `
-            <h2>PROFESSOR CONTROL PANEL</h2>
-            <div class="stats-grid">
-                <div class="stat-card"><div class="stat-val">120</div><div class="stat-label">Students</div></div>
-                <div class="stat-card"><div class="stat-val" id="p-hw-count">0</div><div class="stat-label">Active HW</div></div>
-            </div>
-            <div class="grid-layout">
                 <div class="card">
-                    <h3>Attendance</h3>
-                    <input type="text" id="attName" placeholder="Student" class="input-control">
-                    <button onclick="profAction('attendance')">Record</button>
-                </div>
-                <div class="card">
-                    <h3>Assign Homework</h3>
-                    <input type="text" id="hwTitle" placeholder="Title" class="input-control">
-                    <input type="date" id="hwDue" class="input-control">
-                    <button onclick="profAction('homework')">Assign</button>
+                    <h3>Submit Excuse</h3>
+                    <input type="date" id="excDate" class="input-control">
+                    <input type="text" id="excReason" placeholder="Reason" class="input-control">
+                    <button onclick="studentAction('excuse')">Submit</button>
                 </div>
             </div>
         `;
-        updateProfLists();
-    }
-}
-
-// --- ACTIONS ---
-async function profAction(type) {
-    // Basic implementation for demo - connects to update local DB
-    if(type === 'homework') {
-        const title = document.getElementById('hwTitle').value;
-        const due = document.getElementById('hwDue').value;
-        db.homework.push({title, due, priority:'normal'});
-        updateProfLists();
-        alert("Homework Assigned Locally (Connect PHP to save permanent)");
+        updateStudentLists(); // Load data
     }
 }
 

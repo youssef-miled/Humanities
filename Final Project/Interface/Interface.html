@@ -14,7 +14,7 @@
 
 <header>
     <div class="logo">
-        <img src="hide-logo.png" alt="[LOGO]" height="35" style="background:var(--accent-steel); padding:2px; border-radius:2px;">
+        <img src="hide-logo.png" alt="HIDE" height="35" style="background:var(--accent-steel); padding:2px; border-radius:2px;">
         <span>HIDE SmartGrid</span>
     </div>
     <div class="user-info" id="userInfo">
@@ -25,10 +25,18 @@
 
 <div class="app-container">
     <aside class="sidebar" id="sidebar">
-        <div class="nav-item active" onclick="navTo('dashboard', this)"><span>📊</span> Dashboard</div>
-        <div class="nav-item" onclick="navTo('smartgrid', this)"><span>📅</span> SmartGrid</div>
-        <div class="nav-item" onclick="navTo('resources', this)"><span>📚</span> Resources</div>
-        <div class="nav-item" onclick="navTo('settings', this)"><span>⚙️</span> Settings</div>
+        <div class="nav-item active" id="nav-dashboard" onclick="navTo('dashboard', this)">
+            <span>📊</span> Dashboard
+        </div>
+        <div class="nav-item" id="nav-smartgrid" onclick="navTo('smartgrid', this)">
+            <span>📅</span> SmartGrid
+        </div>
+        <div class="nav-item" id="nav-resources" onclick="navTo('resources', this)">
+            <span>📚</span> Resources
+        </div>
+        <div class="nav-item" id="nav-settings" onclick="navTo('settings', this)">
+            <span>⚙️</span> Settings
+        </div>
     </aside>
 
     <main>
@@ -40,33 +48,33 @@
                 </div>
 
                 <div id="form-login">
-                    <select id="loginRole">
+                    <select id="loginRole" class="input-control">
                         <option value="student">Student</option>
                         <option value="professor">Professor</option>
                     </select>
-                    <input type="text" id="loginUser" placeholder="Username">
-                    <input type="password" id="loginPass" placeholder="Password">
+                    <input type="text" id="loginUser" placeholder="Username" class="input-control">
+                    <input type="password" id="loginPass" placeholder="Password" class="input-control">
                     <button class="btn-primary" style="width:100%" onclick="login()">ENTER PORTAL</button>
                 </div>
 
                 <div id="form-signup" style="display:none;">
-                    <select id="signupRole" onchange="toggleSignupFields()">
+                    <select id="signupRole" onchange="toggleSignupFields()" class="input-control">
                         <option value="student">Student</option>
                         <option value="professor">Professor</option>
                     </select>
-                    <input type="text" id="signupUser" placeholder="Username">
-                    <input type="password" id="signupPass" placeholder="Create Password">
-                    <input type="text" id="signupAddress" placeholder="Coordinates / Hometown">
+                    <input type="text" id="signupUser" placeholder="Username" class="input-control">
+                    <input type="password" id="signupPass" placeholder="Create Password" class="input-control">
+                    <input type="text" id="signupAddress" placeholder="Coordinates / Hometown" class="input-control">
                     
                     <div id="student-only-fields">
-                        <select id="signupClassGroup">
+                        <select id="signupClassGroup" class="input-control">
                             <option value="1A">Class 1A</option>
                             <option value="1B">Class 1B</option>
                             <option value="1C">Class 1C</option>
                             <option value="2A">Class 2A</option>
                             <option value="2B">Class 2B</option>
                         </select>
-                        <textarea id="signupHobbies" placeholder="Hobbies (for AI Suggestions)"></textarea>
+                        <textarea id="signupHobbies" placeholder="Hobbies (for AI Suggestions)" class="input-control"></textarea>
                     </div>
                     <button class="btn-primary" style="width:100%" onclick="signup()">INITIALIZE ACCOUNT</button>
                 </div>
@@ -78,69 +86,63 @@
         </div>
 
         <div id="smartgrid-section" class="section-view">
-    <h2>SMARTGRID SCHEDULE</h2>
-    <div class="card">
-        <div style="margin-bottom:15px; display:flex; justify-content:space-between;">
-            <span>View: <strong><span id="userClassDisplay">--</span> Weekly Grid</strong></span>
-            <span style="color:var(--accent-blue)">AI Suggestions: ON</span>
+            <h2>SMARTGRID SCHEDULE</h2>
+            <div class="card">
+                <div style="margin-bottom:15px; display:flex; justify-content:space-between;">
+                    <span>View: <strong><span id="userClassDisplay">--</span> Weekly Grid</strong></span>
+                    <span style="color:var(--accent-blue)">AI Suggestions: ON</span>
+                </div>
+                <div class="calendar-wrapper">
+                    <table id="smartGridTable"></table>
+                </div>
+            </div>
         </div>
-        <div class="calendar-wrapper">
-            <table id="smartGridTable">
-                </table>
-        </div>
-    </div>
-</div>
 
-       <div id="resources-section" class="section-view">
-    <h2>ACADEMIC RESOURCES</h2>
-    
-    <div class="card" id="resource-upload-box" style="display:none;">
-        <h3>Upload New Resource</h3>
-        <input type="text" id="newResTitle" placeholder="Document Title" class="input-control">
-        <input type="text" id="newResLink" placeholder="Link / Path" class="input-control">
-        <button onclick="uploadResource()">Upload File</button>
-    </div>
-    <div class="card">
-        <h3>Library</h3>
-        <div id="fullResourceList">Loading resources...</div>
-    </div>
-</div>
+        <div id="resources-section" class="section-view">
+            <h2>ACADEMIC RESOURCES</h2>
+            <div class="card" id="resource-upload-box" style="display:none;">
+                <h3>Upload New Resource</h3>
+                <input type="text" id="newResTitle" placeholder="Document Title" class="input-control">
+                <input type="text" id="newResLink" placeholder="Link / Path" class="input-control">
+                <button onclick="uploadResource()">Upload File</button>
+            </div>
+            <div class="card">
+                <h3>Library</h3>
+                <div id="fullResourceList">Loading resources...</div>
+            </div>
+        </div>
 
         <div id="settings-section" class="section-view">
-    <h2>SYSTEM SETTINGS</h2>
-    
-    <div class="card">
-        <h3>User Profile</h3>
-        <div class="list-item"><strong>Username</strong> <span id="set-user">--</span></div>
-        <div class="list-item"><strong>Role</strong> <span id="set-role">--</span></div>
-        <div class="list-item"><strong>Coordinates</strong> <span id="set-addr">--</span></div>
-    </div>
-    
-    <div class="card" id="class-settings" style="display:none;">
-        <h3>Academic Configuration</h3>
-        <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
-            Current Class: <strong id="current-class-display" style="color:var(--accent-blue)">--</strong>
-        </p>
-        <label style="font-size:12px; color:var(--text-muted);">Change Class Group:</label>
-        <select id="editClassInput" class="input-control">
-            <option value="1A">Class 1A</option>
-            <option value="1B">Class 1B</option>
-            <option value="1C">Class 1C</option>
-            <option value="2A">Class 2A</option>
-            <option value="2B">Class 2B</option>
-        </select>
-        <button onclick="updateClassGroup()">Update Class & Timetable</button>
-    </div>
-    
-    <div class="card" id="hobby-settings" style="display:none;">
-        <h3>AI Parameters (Hobbies)</h3>
-        <input type="text" id="editHobbiesInput" class="input-control">
-        <button onclick="updateHobbies()">Update Algorithm</button>
-    </div>
-</div>
-    
-
-    
+            <h2>SYSTEM SETTINGS</h2>
+            <div class="card">
+                <h3>User Profile</h3>
+                <div class="list-item"><strong>Username</strong> <span id="set-user">--</span></div>
+                <div class="list-item"><strong>Role</strong> <span id="set-role">--</span></div>
+                <div class="list-item"><strong>Coordinates</strong> <span id="set-addr">--</span></div>
+            </div>
+            
+            <div class="card" id="class-settings" style="display:none;">
+                <h3>Academic Configuration</h3>
+                <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+                    Current Class: <strong id="current-class-display" style="color:var(--accent-blue)">--</strong>
+                </p>
+                <label style="font-size:12px; color:var(--text-muted);">Change Class Group:</label>
+                <select id="editClassInput" class="input-control">
+                    <option value="1A">Class 1A</option>
+                    <option value="1B">Class 1B</option>
+                    <option value="1C">Class 1C</option>
+                    <option value="2A">Class 2A</option>
+                    <option value="2B">Class 2B</option>
+                </select>
+                <button onclick="updateClassGroup()">Update Class & Timetable</button>
+            </div>
+            
+            <div class="card" id="hobby-settings" style="display:none;">
+                <h3>AI Parameters (Hobbies)</h3>
+                <input type="text" id="editHobbiesInput" class="input-control">
+                <button onclick="updateHobbies()">Update Algorithm</button>
+            </div>
+        </div>
 
     </main>
 </div>
@@ -148,24 +150,22 @@
 <footer>
     <div class="footer-cols">
         <div class="footer-col">
-            <h4>📍 University Coordinates</h4>
+            <h4>📍 Coordinates</h4>
             <p>Faculty of Engineering</p>
             <p>Beb Saadoun, Tunis</p>
-            <p>Tunisia, 1006</p>
         </div>
         <div class="footer-col">
             <h4>📞 Contact</h4>
-            <p>Admin: <a href="tel+216 71 567 720:">+216 71 567 720</a></p>
-            <p>Email: <a href="mailto:HIDE@HIDE.rnu.tn">HIDE@HIDE.rnu.tn</a> </p>
-            <p>Website: <a href="https://demo.utunis.rnu.tn/fr/university-establishments/8?name=higher-institute-of-digital-engineering-of-tunis">HIDE.rnu.tn</a> </p>
+            <p>Admin: +216 71 567 720</p>
+            <p>Email: admin@hide.rnu.tn</p>
         </div>
         <div class="footer-col">
-            <h4>🇹🇳 Public Holidays</h4>
-            <p>Calendar automatically updates</p>
-            <p>for Aid, Independence & Revolution Days</p>
+            <h4>🇹🇳 System Status</h4>
+            <p>Holiday Calendar: Active</p>
+            <p>Database: Connected</p>
         </div>
     </div>
-    <div style="margin-top:30px; opacity:0.6;">
+    <div style="margin-top:30px; opacity:0.6; font-size:12px;">
         &copy; 2025 HIDE SmartGrid Professional Portal. All Rights Reserved.
     </div>
 </footer>
