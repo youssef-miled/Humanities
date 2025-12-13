@@ -1,16 +1,16 @@
 // --- GLOBAL STATE ---
 let currentUser = null;
-let db = {
-    homework: [],
-    grades: [],
-    attendance: [],
-    absences: [],
-    resources: [],
-    excuses: [],
-    visits: []
+let db = { 
+    homework: [], 
+    grades: [], 
+    attendance: [], 
+    absences: [], 
+    resources: [], 
+    excuses: [], 
+    visits: [] 
 };
 
-// --- LINK 1: PAGE NAVIGATION ---
+// --- NAVIGATION ---
 function navTo(sectionId, element) {
     document.querySelectorAll('.section-view').forEach(el => el.classList.remove('active'));
     document.getElementById(sectionId + '-section').classList.add('active');
@@ -21,7 +21,7 @@ function navTo(sectionId, element) {
     if(sectionId === 'smartgrid') loadTimetable();
 }
 
-// --- LINK 2: AUTHENTICATION ---
+// --- AUTH ---
 function switchAuth(mode) {
     document.getElementById('form-login').style.display = mode === 'login' ? 'block' : 'none';
     document.getElementById('form-signup').style.display = mode === 'signup' ? 'block' : 'none';
@@ -93,7 +93,6 @@ async function initSession() {
     document.getElementById('userInfo').style.display = 'flex';
     document.getElementById('userBadge').textContent = currentUser.username;
     
-    // Load Dashboard Data
     await loadDashboardData();
 
     setupDashboard();
@@ -122,7 +121,6 @@ function setupDashboard() {
     
     container.innerHTML = "";
 
-    // Helper functions
     const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
     const setDisplay = (id, style) => { const el = document.getElementById(id); if (el) el.style.display = style; };
 
@@ -130,66 +128,32 @@ function setupDashboard() {
     setText('set-role', currentUser.role);
     setText('set-addr', currentUser.address);
     
-    // ============================================
-    // LOGIC: PROFESSOR
-    // ============================================
+    // PROFESSOR LOGIC
     if(currentUser.role === 'professor') {
-        // 1. Disable SmartGrid
         setDisplay('nav-smartgrid', 'none'); 
-        
-        // 2. Enable Resource Upload
         setDisplay('resource-upload-box', 'block');
-        
-        // 3. Hide Student Settings
         setDisplay('hobby-settings', 'none');
         setDisplay('class-settings', 'none');
 
-        // 4. GENERATE FULL PROFESSOR DASHBOARD
         container.innerHTML = `
             <h2>PROFESSOR CONTROL PANEL</h2>
             <div class="stats-grid">
                 <div class="stat-card"><div class="stat-val">120</div><div class="stat-label">Students</div></div>
                 <div class="stat-card"><div class="stat-val" id="p-hw-count">0</div><div class="stat-label">Active HW</div></div>
-                <div class="stat-card"><div class="stat-val" id="p-abs-count">0</div><div class="stat-label">My Absences</div></div>
             </div>
-
             <div class="grid-layout">
                 <div class="card">
                     <h3>Attendance Input</h3>
                     <input type="text" id="attName" placeholder="Student ID/Name" class="input-control">
-                    <select id="attStatus" class="input-control"><option>Present</option><option>Absent</option><option>Late</option></select>
+                    <select id="attStatus" class="input-control"><option value="present">Present</option><option value="absent">Absent</option><option value="late">Late</option></select>
                     <button onclick="profAction('attendance')">Record Data</button>
                 </div>
-
-                <div class="card">
-                    <h3>Announce Absence</h3>
-                    <input type="date" id="absDate" class="input-control">
-                    <input type="text" id="absReason" placeholder="Reason (e.g. Conference)" class="input-control">
-                    <button onclick="profAction('announce')">Broadcast</button>
-                </div>
-
                 <div class="card">
                     <h3>Assign Homework</h3>
                     <input type="text" id="hwTitle" placeholder="Title" class="input-control">
                     <input type="date" id="hwDue" class="input-control">
-                    <select id="hwPrio" class="input-control"><option value="normal">Normal</option><option value="high">High Priority</option></select>
                     <button onclick="profAction('homework')">Assign</button>
                 </div>
-
-                <div class="card">
-                    <h3>Gradebook</h3>
-                    <input type="text" id="grName" placeholder="Student" class="input-control">
-                    <input type="text" id="grSub" placeholder="Subject" class="input-control">
-                    <input type="number" id="grVal" placeholder="Grade (0-20)" class="input-control">
-                    <button onclick="profAction('grade')">Submit</button>
-                </div>
-
-                <div class="card">
-                    <h3>Broadcast Message</h3>
-                    <input type="text" id="msgContent" placeholder="Message to class..." class="input-control">
-                    <button onclick="profAction('message')">Send Notification</button>
-                </div>
-
                 <div class="card">
                     <h3>Excuses Inbox</h3>
                     <div id="profExcusesList">Loading...</div>
@@ -199,9 +163,7 @@ function setupDashboard() {
         updateProfLists();
     } 
     
-    // ============================================
-    // LOGIC: STUDENT
-    // ============================================
+    // STUDENT LOGIC
     else {
         setDisplay('nav-smartgrid', 'flex'); 
         setDisplay('hobby-settings', 'block');
@@ -221,8 +183,11 @@ function setupDashboard() {
                 <div class="stat-card"><div class="stat-val" id="s-hw-count">0</div><div class="stat-label">Assignments</div></div>
                 <div class="stat-card"><div class="stat-val">--</div><div class="stat-label">Avg Grade</div></div>
             </div>
-
             <div class="grid-layout">
+                <div class="card">
+                    <h3>My Attendance</h3>
+                    <div id="studentAttendanceList">Loading...</div>
+                </div>
                 <div class="card">
                     <h3>Active Homework</h3>
                     <div id="studentHwList">Loading...</div>
@@ -233,16 +198,9 @@ function setupDashboard() {
                 </div>
                 <div class="card">
                     <h3>Hometown Visit</h3>
-                    <p style="font-size:12px;color:gray;margin-bottom:10px;">Plan return to ${currentUser.address}</p>
                     <input type="date" id="visitDate" class="input-control">
                     <button onclick="studentAction('visit')">Schedule Trip</button>
                     <div id="visitList" style="margin-top:10px;"></div>
-                </div>
-                <div class="card">
-                    <h3>Submit Excuse</h3>
-                    <input type="date" id="excDate" class="input-control">
-                    <input type="text" id="excReason" placeholder="Reason" class="input-control">
-                    <button onclick="studentAction('excuse')">Submit</button>
                 </div>
             </div>
         `;
@@ -253,24 +211,16 @@ function setupDashboard() {
 // --- ACTIONS ---
 async function profAction(type) {
     if(type === 'attendance') {
-        const name = document.getElementById('attName').value;
-        const status = document.getElementById('attStatus').value;
-        
         const formData = new FormData();
         formData.append('action', 'record_attendance');
-        formData.append('student_username', name);
-        formData.append('status', status);
-
-        const response = await fetch('api.php', { method: 'POST', body: formData });
-        const result = await response.json();
-        
-        if(result.status === 'success') {
-            alert("Attendance Recorded for " + name);
-        } else {
-            alert("Error recording attendance");
-        }
+        formData.append('student_username', document.getElementById('attName').value);
+        formData.append('status', document.getElementById('attStatus').value);
+        await fetch('api.php', { method: 'POST', body: formData });
+        alert("Attendance Recorded");
     }
-    // ... keep existing homework/announce logic ...
+    if(type === 'homework') {
+        alert("Homework Assigned (Demo)");
+    }
 }
 
 async function studentAction(type) {
@@ -293,7 +243,6 @@ async function updateClassGroup() {
     formData.append('action', 'update_class');
     formData.append('user_id', currentUser.id);
     formData.append('class_group', newClass);
-    
     await fetch('api.php', { method: 'POST', body: formData });
     currentUser.class_group = newClass;
     document.getElementById('current-class-display').textContent = newClass;
@@ -307,93 +256,69 @@ async function updateHobbies() {
     formData.append('action', 'update_hobbies');
     formData.append('user_id', currentUser.id);
     formData.append('hobbies', newVal);
-    
     await fetch('api.php', { method: 'POST', body: formData });
-    currentUser.hobbies = newVal;
     alert("AI Updated");
 }
 
 // --- LIST UPDATERS ---
 function updateProfLists() {
-    // 1. Update Stats (With Safety Checks)
-    // We use (db.homework || []) so if it's missing, it counts as 0 instead of crashing
     if(document.getElementById('p-hw-count')) 
         document.getElementById('p-hw-count').innerText = (db.homework || []).length;
     
-    if(document.getElementById('p-abs-count'))
-        document.getElementById('p-abs-count').innerText = (db.absences || []).length;
-    
-    // 2. Update Excuses List
     const excusesContainer = document.getElementById('profExcusesList');
-    const excusesList = db.excuses || []; // Safety check
-
     if (excusesContainer) {
-        if (excusesList.length === 0) {
-            excusesContainer.innerHTML = '<div class="list-item"><small>No pending excuses.</small></div>';
-        } else {
-            excusesContainer.innerHTML = excusesList.map(e => 
-                `<div class="list-item">
-                    <strong>${e.student}</strong>
-                    <small>${e.date}: ${e.reason}</small>
-                 </div>`
-            ).join('');
-        }
+        const list = db.excuses || [];
+        excusesContainer.innerHTML = list.length ? list.map(e => 
+            `<div class="list-item"><strong>${e.student}</strong><small>${e.date}</small></div>`
+        ).join('') : '<div class="list-item"><small>No pending excuses.</small></div>';
     }
 }
 
 function updateStudentLists() {
-    // ... existing homework logic ...
-    
-    // NEW: ATTENDANCE LIST
+    if(document.getElementById('s-hw-count'))
+        document.getElementById('s-hw-count').innerText = (db.homework || []).length;
+        
     const attList = document.getElementById('studentAttendanceList');
     if(attList) {
-        const myAttendance = db.attendance || [];
-        if (myAttendance.length === 0) {
-            attList.innerHTML = '<div class="list-item"><small>No attendance records.</small></div>';
-        } else {
-            attList.innerHTML = myAttendance.map(a => {
-                let color = '#fff';
-                if(a.status === 'present') color = 'var(--status-green)';
-                if(a.status === 'absent') color = 'var(--status-red)';
-                if(a.status === 'late') color = 'var(--status-gold)';
-                
-                return `<div class="list-item">
-                            <strong>${a.date}</strong>
-                            <span class="tag" style="color:${color}; border:1px solid ${color}">${a.status.toUpperCase()}</span>
-                        </div>`;
-            }).join('');
-        }
+        const list = db.attendance || [];
+        attList.innerHTML = list.length ? list.map(a => {
+            let color = '#fff', bg = '#333';
+            if(a.status=='present') { color='#10b981'; bg='rgba(16, 185, 129, 0.1)'; }
+            else if(a.status=='absent') { color='#ef4444'; bg='rgba(239, 68, 68, 0.1)'; }
+            else { color='#f59e0b'; bg='rgba(245, 158, 11, 0.1)'; }
+            return `<div class="list-item"><strong>${a.date}</strong><span class="tag" style="color:${color}; background:${bg}; border:1px solid ${color}">${a.status.toUpperCase()}</span></div>`;
+        }).join('') : '<div class="list-item"><small>No attendance records.</small></div>';
     }
 
-    // ... existing grades/visits logic ...
-}
+    const hwList = document.getElementById('studentHwList');
+    if(hwList) {
+        const list = db.homework || [];
+        hwList.innerHTML = list.length ? 
+            list.map(h => `<div class="list-item"><strong>${h.title}</strong><small>${h.due}</small></div>`).join('') :
+            '<div class="list-item"><small>No active homework</small></div>';
+    }
     
-    const gradeList = document.getElementById('studentGradeList');
-    if(gradeList) {
-        const myGrades = db.grades.filter(g => g.student === currentUser.username || g.student === 'demo');
-        gradeList.innerHTML = myGrades.length ? 
-            myGrades.map(g => `<div class="list-item"><strong>${g.subject}</strong><span class="tag tag-green">${g.val}/20</span></div>`).join('') :
-            '<div class="list-item"><small>No grades recorded</small></div>';
-    }
-
     const visitList = document.getElementById('visitList');
     if(visitList) {
-        const myVisits = db.visits.filter(v => v.student === currentUser.username);
-        visitList.innerHTML = myVisits.map(v => `<div class="list-item"><small>Trip: ${v.date}</small></div>`).join('');
+        const list = db.visits || [];
+        visitList.innerHTML = list.map(v => `<div class="list-item"><small>Trip: ${v.date}</small></div>`).join('');
     }
+    
+    const gradeList = document.getElementById('studentGradeList');
+    if(gradeList) gradeList.innerHTML = '<div class="list-item"><small>No grades.</small></div>';
 }
 
 function renderResourcesPage() {
     const list = document.getElementById('fullResourceList');
     if(list) {
-        list.innerHTML = db.resources.map(r => `<div class="list-item"><strong>${r.title}</strong><small>${r.date}</small></div>`).join('');
+        const resources = db.resources || [];
+        list.innerHTML = resources.map(r => `<div class="list-item"><strong>${r.title}</strong><small>${r.date}</small></div>`).join('');
     }
 }
 
 // --- CALENDAR ---
 async function loadTimetable() {
     if(!currentUser || !currentUser.class_group) return;
-    
     const classDisplay = document.getElementById('userClassDisplay');
     if (classDisplay) classDisplay.innerText = currentUser.class_group;
     
@@ -426,7 +351,6 @@ function renderCalendarTable(data) {
     });
 }
 
-// --- INPUT VISUALS ---
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('input, select, textarea').forEach(input => {
         input.addEventListener('focus', () => input.style.boxShadow = "0 0 5px var(--accent-blue)");
