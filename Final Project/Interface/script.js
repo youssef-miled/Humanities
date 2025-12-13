@@ -288,11 +288,19 @@ function renderResourcesPage() {
 // --- CALENDAR ---
 async function loadTimetable() {
     if(!currentUser || !currentUser.class_group) return;
-    document.getElementById('userClassDisplay').innerText = currentUser.class_group;
+    
+    // SAFETY CHECK: Only update the text if the element actually exists
+    const classDisplay = document.getElementById('userClassDisplay');
+    if (classDisplay) {
+        classDisplay.innerText = currentUser.class_group;
+    }
     
     const response = await fetch(`api.php?action=get_timetable&class_group=${currentUser.class_group}`);
     const result = await response.json();
-    if(result.status === 'success') renderCalendarTable(result.data);
+    
+    if(result.status === 'success') {
+        renderCalendarTable(result.data);
+    }
 }
 
 function renderCalendarTable(data) {
