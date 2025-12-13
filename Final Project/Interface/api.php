@@ -36,47 +36,25 @@ elseif ($action === 'signup') {
     else echo json_encode(['status' => 'error', 'message' => $stmt->error]);
 } 
 
+// --- GET DASHBOARD DATA (FIX FOR REFERENCE ERROR) ---
 // --- GET DASHBOARD DATA ---
 elseif ($action === 'get_dashboard_data') {
-    $username = $_POST['username']; // Get current user
-    
-    // 1. Fetch Attendance for this user
-    $att_stmt = $conn->prepare("SELECT * FROM attendance WHERE student_username = ? ORDER BY date DESC");
-    $att_stmt->bind_param("s", $username);
-    $att_stmt->execute();
-    $att_result = $att_stmt->get_result();
-    $attendance_data = [];
-    while($row = $att_result->fetch_assoc()) $attendance_data[] = $row;
-
-    // 2. Fetch Homework (Mock for now, or you can add a table)
-    $homework_data = [
-        ['title' => 'Thermodynamics Report', 'due' => '2025-12-20', 'priority' => 'high']
-    ];
-
-    // 3. Send all data back
+    // We must ensure ALL keys used in JS exist here, even if empty
     $data = [
-        'homework' => $homework_data,
-        'attendance' => $attendance_data, // Sending real DB data now
+        'homework' => [
+            ['title' => 'Thermodynamics Report', 'due' => '2025-12-20', 'priority' => 'high']
+        ],
         'grades' => [],
-        'resources' => [['title' => 'Course Syllabus', 'date' => '2025-09-01']],
+        'attendance' => [],
+        'resources' => [
+            ['title' => 'Course Syllabus', 'date' => '2025-09-01']
+        ],
         'visits' => [],
-        'absences' => [],
-        'excuses' => []
+        // THESE WERE MISSING AND CAUSED THE CRASH:
+        'absences' => [], 
+        'excuses' => []   
     ];
     echo json_encode(['status' => 'success', 'data' => $data]);
-}
-
-// --- RECORD ATTENDANCE (PROFESSOR) ---
-elseif ($action === 'record_attendance') {
-    $student = $_POST['student_username'];
-    $status = $_POST['status'];
-    $date = date('Y-m-d');
-
-    $stmt = $conn->prepare("INSERT INTO attendance (student_username, status, date) VALUES (?, ?, ?)");
-    $stmt->bind_param("sss", $student, $status, $date);
-    
-    if ($stmt->execute()) echo json_encode(['status' => 'success']);
-    else echo json_encode(['status' => 'error']);
 }
 
 // --- TIMETABLE ---
@@ -91,7 +69,7 @@ elseif ($action === 'get_timetable') {
     echo json_encode(['status' => 'success', 'data' => $timetable]);
 }
 
-// --- UPDATES ---
+// --- UPDATE CLASS ---
 elseif ($action === 'update_class') {
     $user_id = $_POST['user_id'];
     $class_group = $_POST['class_group'];
@@ -100,6 +78,8 @@ elseif ($action === 'update_class') {
     if($stmt->execute()) echo json_encode(['status' => 'success']);
     else echo json_encode(['status' => 'error']);
 }
+
+// --- UPDATE HOBBIES ---
 elseif ($action === 'update_hobbies') {
     $user_id = $_POST['user_id'];
     $hobbies = $_POST['hobbies'];

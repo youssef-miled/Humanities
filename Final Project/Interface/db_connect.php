@@ -1,7 +1,7 @@
 <?php
 $servername = "localhost";
-$username = "root";  // Default XAMPP user
-$password = "";      // Default XAMPP password (empty)
+$username = "root";
+$password = ""; // Default XAMPP password is empty
 $dbname = "hide_smartgrid";
 
 // Create connection

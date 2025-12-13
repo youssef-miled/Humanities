@@ -14,12 +14,6 @@ CREATE TABLE IF NOT EXISTS users (
     address VARCHAR(255),
     hobbies TEXT
 );
-CREATE TABLE IF NOT EXISTS attendance (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    student_username VARCHAR(100),
-    status VARCHAR(20), -- present, absent, late
-    date DATE
-);
 
 -- Timetable Table
 CREATE TABLE IF NOT EXISTS timetable (

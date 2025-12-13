@@ -1,16 +1,16 @@
 // --- GLOBAL STATE ---
 let currentUser = null;
-let db = { 
-    homework: [], 
-    grades: [], 
-    attendance: [], 
-    absences: [], 
-    resources: [], 
-    excuses: [], 
-    visits: [] 
+let db = {
+    homework: [],
+    grades: [],
+    attendance: [],
+    absences: [],
+    resources: [],
+    excuses: [],
+    visits: []
 };
 
-// --- NAVIGATION ---
+// --- LINK 1: PAGE NAVIGATION ---
 function navTo(sectionId, element) {
     document.querySelectorAll('.section-view').forEach(el => el.classList.remove('active'));
     document.getElementById(sectionId + '-section').classList.add('active');
@@ -21,7 +21,7 @@ function navTo(sectionId, element) {
     if(sectionId === 'smartgrid') loadTimetable();
 }
 
-// --- AUTH ---
+// --- LINK 2: AUTHENTICATION ---
 function switchAuth(mode) {
     document.getElementById('form-login').style.display = mode === 'login' ? 'block' : 'none';
     document.getElementById('form-signup').style.display = mode === 'signup' ? 'block' : 'none';
@@ -93,6 +93,7 @@ async function initSession() {
     document.getElementById('userInfo').style.display = 'flex';
     document.getElementById('userBadge').textContent = currentUser.username;
     
+    // Load Dashboard Data (Homework, Grades, etc.) from Database
     await loadDashboardData();
 
     setupDashboard();
@@ -100,6 +101,7 @@ async function initSession() {
 }
 
 async function loadDashboardData() {
+    // This fetches homework/grades specific to the user
     const formData = new FormData();
     formData.append('action', 'get_dashboard_data');
     formData.append('username', currentUser.username);
@@ -108,7 +110,7 @@ async function loadDashboardData() {
     const result = await response.json();
     
     if(result.status === 'success') {
-        db = result.data; 
+        db = result.data; // Update global DB with real data
     }
 }
 
@@ -121,55 +123,96 @@ function setupDashboard() {
     
     container.innerHTML = "";
 
+    // Helper functions
     const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
     const setDisplay = (id, style) => { const el = document.getElementById(id); if (el) el.style.display = style; };
 
+    // Fill Basic Profile in Settings
     setText('set-user', currentUser.username);
     setText('set-role', currentUser.role);
     setText('set-addr', currentUser.address);
     
-    // PROFESSOR LOGIC
+    // ============================================
+    // LOGIC: PROFESSOR
+    // ============================================
     if(currentUser.role === 'professor') {
+        // 1. Disable SmartGrid (Hide Sidebar Item)
         setDisplay('nav-smartgrid', 'none'); 
+        
+        // 2. Enable Resource Upload
         setDisplay('resource-upload-box', 'block');
+        
+        // 3. Hide Student Settings
         setDisplay('hobby-settings', 'none');
         setDisplay('class-settings', 'none');
 
+        // 4. GENERATE FULL PROFESSOR DASHBOARD (All Features)
         container.innerHTML = `
             <h2>PROFESSOR CONTROL PANEL</h2>
             <div class="stats-grid">
                 <div class="stat-card"><div class="stat-val">120</div><div class="stat-label">Students</div></div>
                 <div class="stat-card"><div class="stat-val" id="p-hw-count">0</div><div class="stat-label">Active HW</div></div>
+                <div class="stat-card"><div class="stat-val" id="p-abs-count">0</div><div class="stat-label">My Absences</div></div>
             </div>
+
             <div class="grid-layout">
                 <div class="card">
                     <h3>Attendance Input</h3>
                     <input type="text" id="attName" placeholder="Student ID/Name" class="input-control">
-                    <select id="attStatus" class="input-control"><option value="present">Present</option><option value="absent">Absent</option><option value="late">Late</option></select>
+                    <select id="attStatus" class="input-control"><option>Present</option><option>Absent</option><option>Late</option></select>
                     <button onclick="profAction('attendance')">Record Data</button>
                 </div>
+
+                <div class="card">
+                    <h3>Announce Absence</h3>
+                    <input type="date" id="absDate" class="input-control">
+                    <input type="text" id="absReason" placeholder="Reason (e.g. Conference)" class="input-control">
+                    <button onclick="profAction('announce')">Broadcast</button>
+                </div>
+
                 <div class="card">
                     <h3>Assign Homework</h3>
                     <input type="text" id="hwTitle" placeholder="Title" class="input-control">
                     <input type="date" id="hwDue" class="input-control">
+                    <select id="hwPrio" class="input-control"><option value="normal">Normal</option><option value="high">High Priority</option></select>
                     <button onclick="profAction('homework')">Assign</button>
                 </div>
+
+                <div class="card">
+                    <h3>Gradebook</h3>
+                    <input type="text" id="grName" placeholder="Student" class="input-control">
+                    <input type="text" id="grSub" placeholder="Subject" class="input-control">
+                    <input type="number" id="grVal" placeholder="Grade (0-20)" class="input-control">
+                    <button onclick="profAction('grade')">Submit</button>
+                </div>
+
+                <div class="card">
+                    <h3>Broadcast Message</h3>
+                    <input type="text" id="msgContent" placeholder="Message to class..." class="input-control">
+                    <button onclick="profAction('message')">Send Notification</button>
+                </div>
+
                 <div class="card">
                     <h3>Excuses Inbox</h3>
                     <div id="profExcusesList">Loading...</div>
                 </div>
             </div>
         `;
-        updateProfLists();
+        updateProfLists(); // Load data
     } 
-    
-    // STUDENT LOGIC
+    // ============================================
+    // LOGIC: STUDENT
+    // ============================================
     else {
+        // 1. Enable SmartGrid
         setDisplay('nav-smartgrid', 'flex'); 
+        
+        // 2. Show Student Settings
         setDisplay('hobby-settings', 'block');
         setDisplay('class-settings', 'block');
         setDisplay('resource-upload-box', 'none');
         
+        // Populate specific inputs
         const hInput = document.getElementById('editHobbiesInput');
         if(hInput) hInput.value = currentUser.hobbies || "";
         
@@ -177,17 +220,15 @@ function setupDashboard() {
         const cInput = document.getElementById('editClassInput');
         if(cInput) cInput.value = currentUser.class_group || "1A";
 
+        // 3. GENERATE STUDENT DASHBOARD
         container.innerHTML = `
             <h2>STUDENT OVERVIEW</h2>
             <div class="stats-grid">
                 <div class="stat-card"><div class="stat-val" id="s-hw-count">0</div><div class="stat-label">Assignments</div></div>
                 <div class="stat-card"><div class="stat-val">--</div><div class="stat-label">Avg Grade</div></div>
             </div>
+
             <div class="grid-layout">
-                <div class="card">
-                    <h3>My Attendance</h3>
-                    <div id="studentAttendanceList">Loading...</div>
-                </div>
                 <div class="card">
                     <h3>Active Homework</h3>
                     <div id="studentHwList">Loading...</div>
@@ -198,28 +239,20 @@ function setupDashboard() {
                 </div>
                 <div class="card">
                     <h3>Hometown Visit</h3>
+                    <p style="font-size:12px;color:gray;margin-bottom:10px;">Plan return to ${currentUser.address}</p>
                     <input type="date" id="visitDate" class="input-control">
                     <button onclick="studentAction('visit')">Schedule Trip</button>
                     <div id="visitList" style="margin-top:10px;"></div>
                 </div>
+                <div class="card">
+                    <h3>Submit Excuse</h3>
+                    <input type="date" id="excDate" class="input-control">
+                    <input type="text" id="excReason" placeholder="Reason" class="input-control">
+                    <button onclick="studentAction('excuse')">Submit</button>
+                </div>
             </div>
         `;
-        updateStudentLists();
-    }
-}
-
-// --- ACTIONS ---
-async function profAction(type) {
-    if(type === 'attendance') {
-        const formData = new FormData();
-        formData.append('action', 'record_attendance');
-        formData.append('student_username', document.getElementById('attName').value);
-        formData.append('status', document.getElementById('attStatus').value);
-        await fetch('api.php', { method: 'POST', body: formData });
-        alert("Attendance Recorded");
-    }
-    if(type === 'homework') {
-        alert("Homework Assigned (Demo)");
+        updateStudentLists(); // Load data
     }
 }
 
@@ -243,6 +276,7 @@ async function updateClassGroup() {
     formData.append('action', 'update_class');
     formData.append('user_id', currentUser.id);
     formData.append('class_group', newClass);
+    
     await fetch('api.php', { method: 'POST', body: formData });
     currentUser.class_group = newClass;
     document.getElementById('current-class-display').textContent = newClass;
@@ -256,75 +290,58 @@ async function updateHobbies() {
     formData.append('action', 'update_hobbies');
     formData.append('user_id', currentUser.id);
     formData.append('hobbies', newVal);
+    
     await fetch('api.php', { method: 'POST', body: formData });
+    currentUser.hobbies = newVal;
     alert("AI Updated");
 }
 
 // --- LIST UPDATERS ---
 function updateProfLists() {
     if(document.getElementById('p-hw-count')) 
-        document.getElementById('p-hw-count').innerText = (db.homework || []).length;
-    
-    const excusesContainer = document.getElementById('profExcusesList');
-    if (excusesContainer) {
-        const list = db.excuses || [];
-        excusesContainer.innerHTML = list.length ? list.map(e => 
-            `<div class="list-item"><strong>${e.student}</strong><small>${e.date}</small></div>`
-        ).join('') : '<div class="list-item"><small>No pending excuses.</small></div>';
-    }
+        document.getElementById('p-hw-count').innerText = db.homework.length;
 }
 
 function updateStudentLists() {
     if(document.getElementById('s-hw-count'))
-        document.getElementById('s-hw-count').innerText = (db.homework || []).length;
+        document.getElementById('s-hw-count').innerText = db.homework.length;
         
-    const attList = document.getElementById('studentAttendanceList');
-    if(attList) {
-        const list = db.attendance || [];
-        attList.innerHTML = list.length ? list.map(a => {
-            let color = '#fff', bg = '#333';
-            if(a.status=='present') { color='#10b981'; bg='rgba(16, 185, 129, 0.1)'; }
-            else if(a.status=='absent') { color='#ef4444'; bg='rgba(239, 68, 68, 0.1)'; }
-            else { color='#f59e0b'; bg='rgba(245, 158, 11, 0.1)'; }
-            return `<div class="list-item"><strong>${a.date}</strong><span class="tag" style="color:${color}; background:${bg}; border:1px solid ${color}">${a.status.toUpperCase()}</span></div>`;
-        }).join('') : '<div class="list-item"><small>No attendance records.</small></div>';
-    }
-
     const hwList = document.getElementById('studentHwList');
     if(hwList) {
-        const list = db.homework || [];
-        hwList.innerHTML = list.length ? 
-            list.map(h => `<div class="list-item"><strong>${h.title}</strong><small>${h.due}</small></div>`).join('') :
-            '<div class="list-item"><small>No active homework</small></div>';
+        hwList.innerHTML = db.homework.length ? 
+            db.homework.map(h => `<div class="list-item"><strong>${h.title}</strong><small>${h.due}</small></div>`).join('') :
+            '<div class="list-item"><small>No homework</small></div>';
     }
     
     const visitList = document.getElementById('visitList');
     if(visitList) {
-        const list = db.visits || [];
-        visitList.innerHTML = list.map(v => `<div class="list-item"><small>Trip: ${v.date}</small></div>`).join('');
+        visitList.innerHTML = db.visits.map(v => `<div class="list-item"><small>Trip: ${v.date}</small></div>`).join('');
     }
-    
-    const gradeList = document.getElementById('studentGradeList');
-    if(gradeList) gradeList.innerHTML = '<div class="list-item"><small>No grades.</small></div>';
 }
 
 function renderResourcesPage() {
     const list = document.getElementById('fullResourceList');
     if(list) {
-        const resources = db.resources || [];
-        list.innerHTML = resources.map(r => `<div class="list-item"><strong>${r.title}</strong><small>${r.date}</small></div>`).join('');
+        list.innerHTML = db.resources.map(r => `<div class="list-item"><strong>${r.title}</strong><small>${r.date}</small></div>`).join('');
     }
 }
 
 // --- CALENDAR ---
 async function loadTimetable() {
     if(!currentUser || !currentUser.class_group) return;
+    
+    // SAFETY CHECK: Only update the text if the element actually exists
     const classDisplay = document.getElementById('userClassDisplay');
-    if (classDisplay) classDisplay.innerText = currentUser.class_group;
+    if (classDisplay) {
+        classDisplay.innerText = currentUser.class_group;
+    }
     
     const response = await fetch(`api.php?action=get_timetable&class_group=${currentUser.class_group}`);
     const result = await response.json();
-    if(result.status === 'success') renderCalendarTable(result.data);
+    
+    if(result.status === 'success') {
+        renderCalendarTable(result.data);
+    }
 }
 
 function renderCalendarTable(data) {
@@ -351,6 +368,7 @@ function renderCalendarTable(data) {
     });
 }
 
+// --- INPUT VISUALS ---
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('input, select, textarea').forEach(input => {
         input.addEventListener('focus', () => input.style.boxShadow = "0 0 5px var(--accent-blue)");
