@@ -1,7 +1,16 @@
+// --- GLOBAL STATE ---
 let currentUser = null;
+let db = {
+    homework: [],
+    grades: [],
+    attendance: [],
+    absences: [],
+    resources: [],
+    excuses: [],
+    visits: []
+};
 
 // --- LINK 1: PAGE NAVIGATION ---
-// Links sidebar items to section-views in HTML
 function navTo(sectionId, element) {
     document.querySelectorAll('.section-view').forEach(el => el.classList.remove('active'));
     document.getElementById(sectionId + '-section').classList.add('active');
@@ -9,12 +18,10 @@ function navTo(sectionId, element) {
     document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
     if(element) element.classList.add('active');
 
-    // If accessing smartgrid, force load data
     if(sectionId === 'smartgrid') loadTimetable();
 }
 
-// --- LINK 2: AUTHENTICATION HANDLERS ---
-// Links to api.php for login/signup
+// --- LINK 2: AUTHENTICATION ---
 function switchAuth(mode) {
     document.getElementById('form-login').style.display = mode === 'login' ? 'block' : 'none';
     document.getElementById('form-signup').style.display = mode === 'signup' ? 'block' : 'none';
@@ -25,6 +32,7 @@ function toggleSignupFields() {
     const role = document.getElementById('signupRole').value;
     document.getElementById('student-only-fields').style.display = role === 'student' ? 'block' : 'none';
 }
+
 async function login() {
     const u = document.getElementById('loginUser').value;
     const p = document.getElementById('loginPass').value;
@@ -36,32 +44,25 @@ async function login() {
 
     try {
         const response = await fetch('api.php', { method: 'POST', body: formData });
+        const text = await response.text(); 
         
-        // --- DIAGNOSTIC CODE START ---
-        // 1. Get the raw text from the server
-        const responseText = await response.text();
-        console.log("RAW SERVER RESPONSE:", responseText); // LOOK AT THIS IN CONSOLE
-
-        // 2. Check if the response is empty
-        if (!responseText) {
-            throw new Error("Server returned empty response");
-        }
-
-        // 3. Try to parse the text as JSON
-        const data = JSON.parse(responseText);
-        // --- DIAGNOSTIC CODE END ---
-
-        if (data.status === 'success') {
-            currentUser = data.user;
-            initSession();
-        } else {
-            alert(data.message);
+        try {
+            const data = JSON.parse(text);
+            if (data.status === 'success') {
+                currentUser = data.user;
+                initSession();
+            } else {
+                alert(data.message);
+            }
+        } catch (err) {
+            console.error("Server Error:", text);
+            alert("Server connection failed. Check console.");
         }
     } catch (e) {
-        console.error("Login Error:", e);
-        alert("Connection Error. Please check the Console (F12) for the 'RAW SERVER RESPONSE' message.");
+        console.error("Network Error:", e);
     }
 }
+
 async function signup() {
     const formData = new FormData();
     formData.append('action', 'signup');
@@ -86,100 +87,71 @@ async function signup() {
     }
 }
 
-function initSession() {
+async function initSession() {
     document.getElementById('auth-section').classList.remove('active');
     document.getElementById('sidebar').style.display = 'flex';
     document.getElementById('userInfo').style.display = 'flex';
     document.getElementById('userBadge').textContent = currentUser.username;
     
-    // Fill Settings
-    document.getElementById('set-user').innerText = currentUser.username;
-    document.getElementById('set-role').innerText = currentUser.role;
-    // Show class group if student
-    if(currentUser.role === 'student' && currentUser.class_group) {
-        document.getElementById('set-addr').innerHTML = currentUser.address + ` <br>(Class ${currentUser.class_group})`;
-    } else {
-        document.getElementById('set-addr').innerText = currentUser.address;
-    }
-    
-    if(currentUser.role === 'student') {
-        document.getElementById('hobby-settings').style.display = 'block';
-        document.getElementById('editHobbiesInput').value = currentUser.hobbies || "";
-    }
-    
+    // Load Dashboard Data (Homework, Grades, etc.) from Database
+    await loadDashboardData();
+
     setupDashboard();
     navTo('dashboard', document.querySelector('.nav-item'));
 }
 
+async function loadDashboardData() {
+    // This fetches homework/grades specific to the user
+    const formData = new FormData();
+    formData.append('action', 'get_dashboard_data');
+    formData.append('username', currentUser.username);
+    
+    const response = await fetch('api.php', { method: 'POST', body: formData });
+    const result = await response.json();
+    
+    if(result.status === 'success') {
+        db = result.data; // Update global DB with real data
+    }
+}
+
 function logout() { location.reload(); }
+
+// --- DASHBOARD RENDERER ---
 function setupDashboard() {
     const container = document.getElementById('dash-content');
-    if (!container) return; // Safety check
+    if (!container) return;
     
     container.innerHTML = "";
 
-    // Helper function to safely set text
+    // Helper to set Text
     const setText = (id, text) => {
         const el = document.getElementById(id);
         if (el) el.textContent = text;
     };
-
-    // Helper function to safely set style
+    
+    // Helper to set Display
     const setDisplay = (id, style) => {
         const el = document.getElementById(id);
         if (el) el.style.display = style;
     };
 
-    // Common Settings Fill
     setText('set-user', currentUser.username);
     setText('set-role', currentUser.role);
     setText('set-addr', currentUser.address);
     
-    // --- STUDENT LOGIC ---
     if(currentUser.role === 'student') {
         setDisplay('hobby-settings', 'block');
-        setDisplay('class-settings', 'block'); 
+        setDisplay('class-settings', 'block');
         
-        // Safely set values for inputs
-        const hobbyInput = document.getElementById('editHobbiesInput');
-        if (hobbyInput) hobbyInput.value = currentUser.hobbies || "";
+        const hInput = document.getElementById('editHobbiesInput');
+        if(hInput) hInput.value = currentUser.hobbies || "";
         
         setText('current-class-display', currentUser.class_group || "None");
         
-        const classInput = document.getElementById('editClassInput');
-        if (classInput) classInput.value = currentUser.class_group || "1A";
-    }
-
-    // --- PROFESSOR LOGIC ---
-    if(currentUser.role === 'professor') {
-        setDisplay('resource-upload-box', 'block');
+        const cInput = document.getElementById('editClassInput');
+        if(cInput) cInput.value = currentUser.class_group || "1A";
         
-        container.innerHTML = `
-            <h2>PROFESSOR CONTROL PANEL</h2>
-            <div class="stats-grid">
-                <div class="stat-card"><div class="stat-val">120</div><div class="stat-label">Students</div></div>
-                <div class="stat-card"><div class="stat-val" id="p-hw-count">0</div><div class="stat-label">Active HW</div></div>
-                <div class="stat-card"><div class="stat-val" id="p-abs-count">0</div><div class="stat-label">My Absences</div></div>
-            </div>
-            <div class="grid-layout">
-                <div class="card">
-                    <h3>Attendance</h3>
-                    <input type="text" id="attName" placeholder="Student Name" class="input-control">
-                    <select id="attStatus" class="input-control"><option>Present</option><option>Absent</option></select>
-                    <button onclick="profAction('attendance')">Record</button>
-                </div>
-                <div class="card">
-                    <h3>Announce Absence</h3>
-                    <input type="date" id="absDate" class="input-control">
-                    <input type="text" id="absReason" placeholder="Reason" class="input-control">
-                    <button onclick="profAction('announce')">Broadcast</button>
-                </div>
-                </div>
-        `;
-        updateProfLists(); 
-    } 
-    // --- STUDENT DASHBOARD HTML ---
-    else {
+        // Student HTML
         container.innerHTML = `
             <h2>STUDENT OVERVIEW</h2>
             <div class="stats-grid">
@@ -203,74 +175,140 @@ function setupDashboard() {
                 </div>
             </div>
         `;
-        updateStudentLists(); 
+        updateStudentLists();
+    } else {
+        setDisplay('resource-upload-box', 'block');
+        // Prof HTML
+        container.innerHTML = `
+            <h2>PROFESSOR CONTROL PANEL</h2>
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-val">120</div><div class="stat-label">Students</div></div>
+                <div class="stat-card"><div class="stat-val" id="p-hw-count">0</div><div class="stat-label">Active HW</div></div>
+            </div>
+            <div class="grid-layout">
+                <div class="card">
+                    <h3>Attendance</h3>
+                    <input type="text" id="attName" placeholder="Student" class="input-control">
+                    <button onclick="profAction('attendance')">Record</button>
+                </div>
+                <div class="card">
+                    <h3>Assign Homework</h3>
+                    <input type="text" id="hwTitle" placeholder="Title" class="input-control">
+                    <input type="date" id="hwDue" class="input-control">
+                    <button onclick="profAction('homework')">Assign</button>
+                </div>
+            </div>
+        `;
+        updateProfLists();
     }
 }
+
+// --- ACTIONS ---
+async function profAction(type) {
+    // Basic implementation for demo - connects to update local DB
+    if(type === 'homework') {
+        const title = document.getElementById('hwTitle').value;
+        const due = document.getElementById('hwDue').value;
+        db.homework.push({title, due, priority:'normal'});
+        updateProfLists();
+        alert("Homework Assigned Locally (Connect PHP to save permanent)");
+    }
+}
+
+async function studentAction(type) {
+    if(type === 'visit') {
+        const date = document.getElementById('visitDate').value;
+        db.visits.push({date, student: currentUser.username});
+        updateStudentLists();
+    }
+}
+
+async function uploadResource() {
+    const title = document.getElementById('newResTitle').value;
+    db.resources.push({title, date: new Date().toLocaleDateString()});
+    renderResourcesPage();
+}
+
 async function updateClassGroup() {
     const newClass = document.getElementById('editClassInput').value;
-    
-    // Create form data for API
     const formData = new FormData();
-    formData.append('action', 'update_class'); // We need to add this to PHP next
+    formData.append('action', 'update_class');
     formData.append('user_id', currentUser.id);
     formData.append('class_group', newClass);
     
-    try {
-        const response = await fetch('api.php', { method: 'POST', body: formData });
-        const data = await response.json();
+    await fetch('api.php', { method: 'POST', body: formData });
+    currentUser.class_group = newClass;
+    document.getElementById('current-class-display').textContent = newClass;
+    loadTimetable();
+    alert("Class Updated");
+}
+
+async function updateHobbies() {
+    const newVal = document.getElementById('editHobbiesInput').value;
+    const formData = new FormData();
+    formData.append('action', 'update_hobbies');
+    formData.append('user_id', currentUser.id);
+    formData.append('hobbies', newVal);
+    
+    await fetch('api.php', { method: 'POST', body: formData });
+    currentUser.hobbies = newVal;
+    alert("AI Updated");
+}
+
+// --- LIST UPDATERS ---
+function updateProfLists() {
+    if(document.getElementById('p-hw-count')) 
+        document.getElementById('p-hw-count').innerText = db.homework.length;
+}
+
+function updateStudentLists() {
+    if(document.getElementById('s-hw-count'))
+        document.getElementById('s-hw-count').innerText = db.homework.length;
         
-        if(data.status === 'success') {
-            currentUser.class_group = newClass;
-            document.getElementById('current-class-display').textContent = newClass;
-            alert("Class updated to " + newClass + ". Timetable will refresh.");
-            
-            // Refresh data
-            loadTimetable(); 
-        } else {
-            alert("Error updating class");
-        }
-    } catch(e) {
-        console.error(e);
-        alert("Connection error");
+    const hwList = document.getElementById('studentHwList');
+    if(hwList) {
+        hwList.innerHTML = db.homework.length ? 
+            db.homework.map(h => `<div class="list-item"><strong>${h.title}</strong><small>${h.due}</small></div>`).join('') :
+            '<div class="list-item"><small>No homework</small></div>';
+    }
+    
+    const visitList = document.getElementById('visitList');
+    if(visitList) {
+        visitList.innerHTML = db.visits.map(v => `<div class="list-item"><small>Trip: ${v.date}</small></div>`).join('');
     }
 }
 
+function renderResourcesPage() {
+    const list = document.getElementById('fullResourceList');
+    if(list) {
+        list.innerHTML = db.resources.map(r => `<div class="list-item"><strong>${r.title}</strong><small>${r.date}</small></div>`).join('');
+    }
+}
 
-// --- LINK 3: DATABASE TIMETABLE LOADING ---
+// --- CALENDAR ---
 async function loadTimetable() {
     if(!currentUser || !currentUser.class_group) return;
+    document.getElementById('userClassDisplay').innerText = currentUser.class_group;
     
-    // Links to api.php action=get_timetable
     const response = await fetch(`api.php?action=get_timetable&class_group=${currentUser.class_group}`);
     const result = await response.json();
-    
-    if(result.status === 'success') {
-        renderCalendarTable(result.data);
-    }
+    if(result.status === 'success') renderCalendarTable(result.data);
 }
 
 function renderCalendarTable(data) {
     const table = document.getElementById('smartGridTable');
     table.innerHTML = "";
-    
     const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-    // Defining specific time slots based on your provided data
-    const times = ["08:30:00", "10:15:00", "13:00:00", "14:45:00"]; 
+    const times = ["08:30:00", "10:15:00", "13:00:00", "14:45:00"];
     
-    // Header Row
     let head = "<tr><th>Time</th>";
     days.forEach(d => head += `<th>${d}</th>`);
     table.innerHTML += head + "</tr>";
     
-    // Generate Rows
     times.forEach(time => {
-        let displayTime = time.substring(0,5);
-        let row = `<tr><td>${displayTime}</td>`;
-        
+        let row = `<tr><td>${time.substring(0,5)}</td>`;
         days.forEach(day => {
-            // Find class in DB data matching Day and Time
             const session = data.find(d => d.day_name === day && d.start_time === time);
-            
             if(session) {
                 row += `<td><div class="cal-slot-class">${session.subject}<br><small>${session.room}</small></div></td>`;
             } else {
@@ -281,104 +319,10 @@ function renderCalendarTable(data) {
     });
 }
 
-// --- LINK 4: HOBBY UPDATE ---
-async function updateHobbies() {
-    const newVal = document.getElementById('editHobbiesInput').value;
-    const formData = new FormData();
-    formData.append('action', 'update_hobbies');
-    formData.append('user_id', currentUser.id);
-    formData.append('hobbies', newVal);
-    
-    await fetch('api.php', { method: 'POST', body: formData });
-    currentUser.hobbies = newVal;
-    alert("AI Preferences Updated");
-}
-
-// --- LINK 5: INPUT CONTROLS (Your Specific Request) ---
-// This function finds ALL inputs and adds visual focus effects
+// --- INPUT VISUALS ---
 document.addEventListener('DOMContentLoaded', () => {
-    const inputs = document.querySelectorAll('input, select, textarea');
-    
-    inputs.forEach(input => {
-        // Add style on click/focus
-        input.addEventListener('focus', () => {
-            input.style.boxShadow = "0 0 8px var(--accent-blue)";
-            input.style.borderColor = "var(--accent-blue)";
-        });
-        
-        // Remove style on blur (click away)
-        input.addEventListener('blur', () => {
-            input.style.boxShadow = "none";
-            input.style.borderColor = "var(--border-color)";
-        });
+    document.querySelectorAll('input, select, textarea').forEach(input => {
+        input.addEventListener('focus', () => input.style.boxShadow = "0 0 5px var(--accent-blue)");
+        input.addEventListener('blur', () => input.style.boxShadow = "none");
     });
 });
-// --- LIST UPDATERS (Paste this at the bottom of script.js) ---
-
-function updateProfLists() {
-    // 1. Update Stats
-    document.getElementById('p-hw-count').innerText = db.homework.length;
-    document.getElementById('p-abs-count').innerText = db.absences.length;
-    
-    // 2. Update Excuses List
-    const excusesContainer = document.getElementById('profExcusesList');
-    if (excusesContainer) {
-        if (db.excuses.length === 0) {
-            excusesContainer.innerHTML = '<div class="list-item"><small>No pending excuses.</small></div>';
-        } else {
-            excusesContainer.innerHTML = db.excuses.map(e => 
-                `<div class="list-item">
-                    <strong>${e.student}</strong>
-                    <small>${e.date}: ${e.reason}</small>
-                 </div>`
-            ).join('');
-        }
-    }
-}
-
-function updateStudentLists() {
-    // 1. Update Stats
-    document.getElementById('s-hw-count').innerText = db.homework.length;
-    
-    // 2. Update Homework List
-    const hwList = document.getElementById('studentHwList');
-    if (hwList) {
-        if (db.homework.length === 0) {
-            hwList.innerHTML = '<div class="list-item"><small>No active homework.</small></div>';
-        } else {
-            hwList.innerHTML = db.homework.map(h => 
-                `<div class="list-item">
-                    <strong style="color:${h.priority==='high'?'#ef4444':'inherit'}">${h.title}</strong>
-                    <small>Due: ${h.due}</small>
-                 </div>`
-            ).join('');
-        }
-    }
-
-    // 3. Update Grades List
-    const gradeList = document.getElementById('studentGradeList');
-    if (gradeList) {
-        // Filter grades for current user OR demo user
-        const myGrades = db.grades.filter(g => g.student === currentUser.username || g.student === 'demo');
-        
-        if (myGrades.length === 0) {
-            gradeList.innerHTML = '<div class="list-item"><small>No grades recorded.</small></div>';
-        } else {
-            gradeList.innerHTML = myGrades.map(g => 
-                `<div class="list-item">
-                    <strong>${g.subject}</strong>
-                    <span class="tag tag-green">${g.val}/20</span>
-                 </div>`
-            ).join('');
-        }
-    }
-
-    // 4. Update Visits List
-    const visitList = document.getElementById('visitList');
-    if (visitList) {
-        const myVisits = db.visits.filter(v => v.student === currentUser.username);
-        visitList.innerHTML = myVisits.map(v => 
-            `<div class="list-item"><small>Trip Scheduled: ${v.date}</small></div>`
-        ).join('');
-    }
-}
