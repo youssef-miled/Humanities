@@ -93,7 +93,7 @@ async function initSession() {
     document.getElementById('userInfo').style.display = 'flex';
     document.getElementById('userBadge').textContent = currentUser.username;
     
-    // Load Dashboard Data (Homework, Grades, etc.) from Database
+    // Load Dashboard Data
     await loadDashboardData();
 
     setupDashboard();
@@ -101,7 +101,6 @@ async function initSession() {
 }
 
 async function loadDashboardData() {
-    // This fetches homework/grades specific to the user
     const formData = new FormData();
     formData.append('action', 'get_dashboard_data');
     formData.append('username', currentUser.username);
@@ -110,7 +109,7 @@ async function loadDashboardData() {
     const result = await response.json();
     
     if(result.status === 'success') {
-        db = result.data; // Update global DB with real data
+        db = result.data; 
     }
 }
 
@@ -123,24 +122,10 @@ function setupDashboard() {
     
     container.innerHTML = "";
 
-    // Helper to set Text
-    const setText = (id, text) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = text;
-    };
-    
-    // Helper to set Display
-    function setupDashboard() {
-    const container = document.getElementById('dash-content');
-    if (!container) return;
-    
-    container.innerHTML = "";
-
     // Helper functions
     const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
     const setDisplay = (id, style) => { const el = document.getElementById(id); if (el) el.style.display = style; };
 
-    // Fill Basic Profile in Settings
     setText('set-user', currentUser.username);
     setText('set-role', currentUser.role);
     setText('set-addr', currentUser.address);
@@ -149,7 +134,7 @@ function setupDashboard() {
     // LOGIC: PROFESSOR
     // ============================================
     if(currentUser.role === 'professor') {
-        // 1. Disable SmartGrid (Hide Sidebar Item)
+        // 1. Disable SmartGrid
         setDisplay('nav-smartgrid', 'none'); 
         
         // 2. Enable Resource Upload
@@ -159,7 +144,7 @@ function setupDashboard() {
         setDisplay('hobby-settings', 'none');
         setDisplay('class-settings', 'none');
 
-        // 4. GENERATE FULL PROFESSOR DASHBOARD (All Features)
+        // 4. GENERATE FULL PROFESSOR DASHBOARD
         container.innerHTML = `
             <h2>PROFESSOR CONTROL PANEL</h2>
             <div class="stats-grid">
@@ -211,22 +196,18 @@ function setupDashboard() {
                 </div>
             </div>
         `;
-        updateProfLists(); // Load data
+        updateProfLists();
     } 
     
     // ============================================
     // LOGIC: STUDENT
     // ============================================
     else {
-        // 1. Enable SmartGrid
         setDisplay('nav-smartgrid', 'flex'); 
-        
-        // 2. Show Student Settings
         setDisplay('hobby-settings', 'block');
         setDisplay('class-settings', 'block');
         setDisplay('resource-upload-box', 'none');
         
-        // Populate specific inputs
         const hInput = document.getElementById('editHobbiesInput');
         if(hInput) hInput.value = currentUser.hobbies || "";
         
@@ -234,7 +215,6 @@ function setupDashboard() {
         const cInput = document.getElementById('editClassInput');
         if(cInput) cInput.value = currentUser.class_group || "1A";
 
-        // 3. GENERATE STUDENT DASHBOARD
         container.innerHTML = `
             <h2>STUDENT OVERVIEW</h2>
             <div class="stats-grid">
@@ -266,8 +246,20 @@ function setupDashboard() {
                 </div>
             </div>
         `;
-        updateStudentLists(); // Load data
+        updateStudentLists();
     }
+}
+
+// --- ACTIONS ---
+async function profAction(type) {
+    if(type === 'homework') {
+        const title = document.getElementById('hwTitle').value;
+        const due = document.getElementById('hwDue').value;
+        db.homework.push({title, due, priority:'normal'});
+        updateProfLists();
+        alert("Homework Assigned");
+    }
+    // Add logic for other actions as needed (sending to API)
 }
 
 async function studentAction(type) {
@@ -314,6 +306,17 @@ async function updateHobbies() {
 function updateProfLists() {
     if(document.getElementById('p-hw-count')) 
         document.getElementById('p-hw-count').innerText = db.homework.length;
+    
+    const excusesContainer = document.getElementById('profExcusesList');
+    if (excusesContainer) {
+        if (db.excuses.length === 0) {
+            excusesContainer.innerHTML = '<div class="list-item"><small>No pending excuses.</small></div>';
+        } else {
+            excusesContainer.innerHTML = db.excuses.map(e => 
+                `<div class="list-item"><strong>${e.student}</strong><small>${e.date}: ${e.reason}</small></div>`
+            ).join('');
+        }
+    }
 }
 
 function updateStudentLists() {
@@ -324,12 +327,21 @@ function updateStudentLists() {
     if(hwList) {
         hwList.innerHTML = db.homework.length ? 
             db.homework.map(h => `<div class="list-item"><strong>${h.title}</strong><small>${h.due}</small></div>`).join('') :
-            '<div class="list-item"><small>No homework</small></div>';
+            '<div class="list-item"><small>No active homework</small></div>';
     }
     
+    const gradeList = document.getElementById('studentGradeList');
+    if(gradeList) {
+        const myGrades = db.grades.filter(g => g.student === currentUser.username || g.student === 'demo');
+        gradeList.innerHTML = myGrades.length ? 
+            myGrades.map(g => `<div class="list-item"><strong>${g.subject}</strong><span class="tag tag-green">${g.val}/20</span></div>`).join('') :
+            '<div class="list-item"><small>No grades recorded</small></div>';
+    }
+
     const visitList = document.getElementById('visitList');
     if(visitList) {
-        visitList.innerHTML = db.visits.map(v => `<div class="list-item"><small>Trip: ${v.date}</small></div>`).join('');
+        const myVisits = db.visits.filter(v => v.student === currentUser.username);
+        visitList.innerHTML = myVisits.map(v => `<div class="list-item"><small>Trip: ${v.date}</small></div>`).join('');
     }
 }
 
@@ -344,18 +356,12 @@ function renderResourcesPage() {
 async function loadTimetable() {
     if(!currentUser || !currentUser.class_group) return;
     
-    // SAFETY CHECK: Only update the text if the element actually exists
     const classDisplay = document.getElementById('userClassDisplay');
-    if (classDisplay) {
-        classDisplay.innerText = currentUser.class_group;
-    }
+    if (classDisplay) classDisplay.innerText = currentUser.class_group;
     
     const response = await fetch(`api.php?action=get_timetable&class_group=${currentUser.class_group}`);
     const result = await response.json();
-    
-    if(result.status === 'success') {
-        renderCalendarTable(result.data);
-    }
+    if(result.status === 'success') renderCalendarTable(result.data);
 }
 
 function renderCalendarTable(data) {
