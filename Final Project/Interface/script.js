@@ -1,6 +1,7 @@
 let currentUser = null;
 
 // --- LINK 1: PAGE NAVIGATION ---
+// Links sidebar items to section-views in HTML
 function navTo(sectionId, element) {
     document.querySelectorAll('.section-view').forEach(el => el.classList.remove('active'));
     document.getElementById(sectionId + '-section').classList.add('active');
@@ -8,13 +9,16 @@ function navTo(sectionId, element) {
     document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
     if(element) element.classList.add('active');
 
+    // If accessing smartgrid, force load data
     if(sectionId === 'smartgrid') loadTimetable();
 }
 
 // --- LINK 2: AUTHENTICATION HANDLERS ---
+// Links to api.php for login/signup
 function switchAuth(mode) {
     document.getElementById('form-login').style.display = mode === 'login' ? 'block' : 'none';
     document.getElementById('form-signup').style.display = mode === 'signup' ? 'block' : 'none';
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active'));
 }
 
 function toggleSignupFields() {
@@ -79,7 +83,12 @@ function initSession() {
     // Fill Settings
     document.getElementById('set-user').innerText = currentUser.username;
     document.getElementById('set-role').innerText = currentUser.role;
-    document.getElementById('set-class').innerText = currentUser.class_group || "N/A";
+    // Show class group if student
+    if(currentUser.role === 'student' && currentUser.class_group) {
+        document.getElementById('set-addr').innerHTML = currentUser.address + ` <br>(Class ${currentUser.class_group})`;
+    } else {
+        document.getElementById('set-addr').innerText = currentUser.address;
+    }
     
     if(currentUser.role === 'student') {
         document.getElementById('hobby-settings').style.display = 'block';
@@ -94,15 +103,19 @@ function logout() { location.reload(); }
 
 function setupDashboard() {
     const div = document.getElementById('dash-content');
-    div.innerHTML = `<h2>Welcome, ${currentUser.username}</h2><p>Class Group: ${currentUser.class_group}</p>`;
+    // Display dashboard based on role
+    if(currentUser.role === 'student') {
+        div.innerHTML = `<h2>Welcome, ${currentUser.username}</h2><p>Engineering Class: ${currentUser.class_group}</p>`;
+    } else {
+        div.innerHTML = `<h2>Professor ${currentUser.username}</h2><p>Faculty Dashboard</p>`;
+    }
 }
 
 // --- LINK 3: DATABASE TIMETABLE LOADING ---
 async function loadTimetable() {
     if(!currentUser || !currentUser.class_group) return;
     
-    document.getElementById('userClassDisplay').innerText = currentUser.class_group;
-    
+    // Links to api.php action=get_timetable
     const response = await fetch(`api.php?action=get_timetable&class_group=${currentUser.class_group}`);
     const result = await response.json();
     
@@ -116,17 +129,21 @@ function renderCalendarTable(data) {
     table.innerHTML = "";
     
     const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-    const times = ["08:30:00", "10:15:00", "13:00:00", "14:45:00"]; // Normalized start times
+    // Defining specific time slots based on your provided data
+    const times = ["08:30:00", "10:15:00", "13:00:00", "14:45:00"]; 
     
-    // Header
+    // Header Row
     let head = "<tr><th>Time</th>";
     days.forEach(d => head += `<th>${d}</th>`);
     table.innerHTML += head + "</tr>";
     
+    // Generate Rows
     times.forEach(time => {
-        let row = `<tr><td>${time.substring(0,5)}</td>`;
+        let displayTime = time.substring(0,5);
+        let row = `<tr><td>${displayTime}</td>`;
+        
         days.forEach(day => {
-            // Find class in data
+            // Find class in DB data matching Day and Time
             const session = data.find(d => d.day_name === day && d.start_time === time);
             
             if(session) {
@@ -139,6 +156,7 @@ function renderCalendarTable(data) {
     });
 }
 
+// --- LINK 4: HOBBY UPDATE ---
 async function updateHobbies() {
     const newVal = document.getElementById('editHobbiesInput').value;
     const formData = new FormData();
@@ -151,12 +169,22 @@ async function updateHobbies() {
     alert("AI Preferences Updated");
 }
 
-// --- CONTROL: ADD HOVER EFFECTS TO INPUTS ---
-document.querySelectorAll('.input-control').forEach(input => {
-    input.addEventListener('focus', () => {
-        input.style.boxShadow = "0 0 5px var(--accent-blue)";
-    });
-    input.addEventListener('blur', () => {
-        input.style.boxShadow = "none";
+// --- LINK 5: INPUT CONTROLS (Your Specific Request) ---
+// This function finds ALL inputs and adds visual focus effects
+document.addEventListener('DOMContentLoaded', () => {
+    const inputs = document.querySelectorAll('input, select, textarea');
+    
+    inputs.forEach(input => {
+        // Add style on click/focus
+        input.addEventListener('focus', () => {
+            input.style.boxShadow = "0 0 8px var(--accent-blue)";
+            input.style.borderColor = "var(--accent-blue)";
+        });
+        
+        // Remove style on blur (click away)
+        input.addEventListener('blur', () => {
+            input.style.boxShadow = "none";
+            input.style.borderColor = "var(--border-color)";
+        });
     });
 });
