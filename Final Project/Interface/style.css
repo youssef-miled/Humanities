@@ -1,0 +1,79 @@
+:root {
+    --bg-body: #111827;
+    --bg-panel: #1f2937;
+    --bg-input: #374151;
+    --text-main: #f3f4f6;
+    --text-muted: #9ca3af;
+    --border-color: #4b5563;
+    --accent-steel: #e5e7eb;
+    --accent-blue: #3b82f6;
+    --status-green: #10b981;
+    --status-red: #ef4444;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg-body);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.bg-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(rgba(17, 24, 39, 0.9), rgba(17, 24, 39, 0.95)),
+    url('https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Pont_Rad%C3%A8s-La_Goulette.jpg/1200px-Pont_Rad%C3%A8s-La_Goulette.jpg');
+    background-size: cover; z-index: -2;
+}
+
+header {
+    background: rgba(31, 41, 55, 0.95);
+    border-bottom: 1px solid var(--border-color);
+    height: 70px; padding: 0 30px; display: flex; justify-content: space-between; align-items: center;
+}
+
+.app-container { display: flex; flex: 1; height: calc(100vh - 70px); }
+
+.sidebar {
+    width: 250px; background: var(--bg-panel); border-right: 1px solid var(--border-color);
+    display: none; flex-direction: column; padding: 20px 0;
+}
+
+.nav-item {
+    padding: 15px 25px; cursor: pointer; color: var(--text-muted); font-weight: 500;
+    transition: all 0.2s; border-left: 3px solid transparent;
+}
+.nav-item:hover, .nav-item.active {
+    background: rgba(255,255,255,0.05); color: var(--accent-steel); border-left-color: var(--accent-steel);
+}
+
+main { flex: 1; padding: 30px; overflow-y: auto; }
+.section-view { display: none; }
+.section-view.active { display: block; }
+
+.card {
+    background: var(--bg-panel); border: 1px solid var(--border-color);
+    border-radius: 6px; padding: 25px; margin-bottom: 20px;
+}
+
+/* Input Controls */
+.input-control {
+    width: 100%; background: var(--bg-input); border: 1px solid var(--border-color);
+    color: var(--text-main); padding: 12px; border-radius: 4px; margin-bottom: 12px;
+    font-family: 'Inter', sans-serif; transition: border 0.3s;
+}
+.input-control:focus { border-color: var(--accent-blue); background: #4b5563; outline: none; }
+
+button {
+    padding: 10px 20px; background: #374151; color: var(--accent-steel);
+    border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer;
+    font-weight: 600; text-transform: uppercase;
+}
+button:hover { background: #4b5563; border-color: var(--accent-steel); }
+
+table { width: 100%; border-collapse: collapse; min-width: 800px; }
+th, td { padding: 12px; border-bottom: 1px solid var(--border-color); text-align: left; }
+.cal-slot-class { background: rgba(59, 130, 246, 0.2); padding: 5px; border-radius: 4px; border-left: 3px solid var(--accent-blue); }
