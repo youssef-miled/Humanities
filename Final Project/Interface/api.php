@@ -37,9 +37,9 @@ elseif ($action === 'signup') {
 } 
 
 // --- GET DASHBOARD DATA (FIX FOR REFERENCE ERROR) ---
+// --- GET DASHBOARD DATA ---
 elseif ($action === 'get_dashboard_data') {
-    // For now, returning empty structures or mock data until tables are filled
-    // In a full app, you would SELECT * FROM homework, grades, etc.
+    // We must ensure ALL keys used in JS exist here, even if empty
     $data = [
         'homework' => [
             ['title' => 'Thermodynamics Report', 'due' => '2025-12-20', 'priority' => 'high']
@@ -49,7 +49,10 @@ elseif ($action === 'get_dashboard_data') {
         'resources' => [
             ['title' => 'Course Syllabus', 'date' => '2025-09-01']
         ],
-        'visits' => []
+        'visits' => [],
+        // THESE WERE MISSING AND CAUSED THE CRASH:
+        'absences' => [], 
+        'excuses' => []   
     ];
     echo json_encode(['status' => 'success', 'data' => $data]);
 }

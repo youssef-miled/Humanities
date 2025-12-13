@@ -304,16 +304,27 @@ async function updateHobbies() {
 
 // --- LIST UPDATERS ---
 function updateProfLists() {
+    // 1. Update Stats (With Safety Checks)
+    // We use (db.homework || []) so if it's missing, it counts as 0 instead of crashing
     if(document.getElementById('p-hw-count')) 
-        document.getElementById('p-hw-count').innerText = db.homework.length;
+        document.getElementById('p-hw-count').innerText = (db.homework || []).length;
     
+    if(document.getElementById('p-abs-count'))
+        document.getElementById('p-abs-count').innerText = (db.absences || []).length;
+    
+    // 2. Update Excuses List
     const excusesContainer = document.getElementById('profExcusesList');
+    const excusesList = db.excuses || []; // Safety check
+
     if (excusesContainer) {
-        if (db.excuses.length === 0) {
+        if (excusesList.length === 0) {
             excusesContainer.innerHTML = '<div class="list-item"><small>No pending excuses.</small></div>';
         } else {
-            excusesContainer.innerHTML = db.excuses.map(e => 
-                `<div class="list-item"><strong>${e.student}</strong><small>${e.date}: ${e.reason}</small></div>`
+            excusesContainer.innerHTML = excusesList.map(e => 
+                `<div class="list-item">
+                    <strong>${e.student}</strong>
+                    <small>${e.date}: ${e.reason}</small>
+                 </div>`
             ).join('');
         }
     }
