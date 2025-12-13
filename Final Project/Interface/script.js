@@ -112,28 +112,48 @@ function initSession() {
 }
 
 function logout() { location.reload(); }
-
 function setupDashboard() {
     const container = document.getElementById('dash-content');
+    if (!container) return; // Safety check
+    
     container.innerHTML = "";
 
+    // Helper function to safely set text
+    const setText = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+    };
+
+    // Helper function to safely set style
+    const setDisplay = (id, style) => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = style;
+    };
+
     // Common Settings Fill
-    document.getElementById('set-user').textContent = currentUser.username;
-    document.getElementById('set-role').textContent = currentUser.role;
-    document.getElementById('set-addr').textContent = currentUser.address;
+    setText('set-user', currentUser.username);
+    setText('set-role', currentUser.role);
+    setText('set-addr', currentUser.address);
     
+    // --- STUDENT LOGIC ---
     if(currentUser.role === 'student') {
-        // Show Student Settings
-        document.getElementById('hobby-settings').style.display = 'block';
-        document.getElementById('class-settings').style.display = 'block'; // Show Class Edit
-        document.getElementById('editHobbiesInput').value = currentUser.hobbies || "";
-        document.getElementById('current-class-display').textContent = currentUser.class_group || "None";
-        document.getElementById('editClassInput').value = currentUser.class_group || "1A";
+        setDisplay('hobby-settings', 'block');
+        setDisplay('class-settings', 'block'); 
+        
+        // Safely set values for inputs
+        const hobbyInput = document.getElementById('editHobbiesInput');
+        if (hobbyInput) hobbyInput.value = currentUser.hobbies || "";
+        
+        setText('current-class-display', currentUser.class_group || "None");
+        
+        const classInput = document.getElementById('editClassInput');
+        if (classInput) classInput.value = currentUser.class_group || "1A";
     }
 
+    // --- PROFESSOR LOGIC ---
     if(currentUser.role === 'professor') {
-        document.getElementById('resource-upload-box').style.display = 'block';
-        // ... (Keep your existing Professor HTML string here) ...
+        setDisplay('resource-upload-box', 'block');
+        
         container.innerHTML = `
             <h2>PROFESSOR CONTROL PANEL</h2>
             <div class="stats-grid">
@@ -141,25 +161,48 @@ function setupDashboard() {
                 <div class="stat-card"><div class="stat-val" id="p-hw-count">0</div><div class="stat-label">Active HW</div></div>
                 <div class="stat-card"><div class="stat-val" id="p-abs-count">0</div><div class="stat-label">My Absences</div></div>
             </div>
-            `;
-        // === FIX: ACTUALLY LOAD DATA ===
+            <div class="grid-layout">
+                <div class="card">
+                    <h3>Attendance</h3>
+                    <input type="text" id="attName" placeholder="Student Name" class="input-control">
+                    <select id="attStatus" class="input-control"><option>Present</option><option>Absent</option></select>
+                    <button onclick="profAction('attendance')">Record</button>
+                </div>
+                <div class="card">
+                    <h3>Announce Absence</h3>
+                    <input type="date" id="absDate" class="input-control">
+                    <input type="text" id="absReason" placeholder="Reason" class="input-control">
+                    <button onclick="profAction('announce')">Broadcast</button>
+                </div>
+                </div>
+        `;
         updateProfLists(); 
-    } else {
-        // STUDENT DASHBOARD
+    } 
+    // --- STUDENT DASHBOARD HTML ---
+    else {
         container.innerHTML = `
             <h2>STUDENT OVERVIEW</h2>
             <div class="stats-grid">
                 <div class="stat-card"><div class="stat-val" id="s-hw-count">0</div><div class="stat-label">Assignments</div></div>
                 <div class="stat-card"><div class="stat-val">--</div><div class="stat-label">Avg Grade</div></div>
             </div>
-            <div class="grid-layout">
+             <div class="grid-layout">
                 <div class="card">
                     <h3>Active Homework</h3>
                     <div id="studentHwList">Loading...</div>
                 </div>
+                <div class="card">
+                    <h3>My Grades</h3>
+                    <div id="studentGradeList">Loading...</div>
                 </div>
+                <div class="card">
+                    <h3>Hometown Visit</h3>
+                    <input type="date" id="visitDate" class="input-control">
+                    <button onclick="studentAction('visit')">Schedule</button>
+                    <div id="visitList" style="margin-top:10px;"></div>
+                </div>
+            </div>
         `;
-        // === FIX: ACTUALLY LOAD DATA ===
         updateStudentLists(); 
     }
 }

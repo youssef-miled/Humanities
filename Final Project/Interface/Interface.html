@@ -91,29 +91,53 @@
             </div>
         </div>
 
-        <div id="resources-section" class="section-view">
-            <h2>ACADEMIC RESOURCES</h2>
-            <div class="card">
-                <h3>Library</h3>
-                <div id="fullResourceList">Loading resources...</div>
-            </div>
-        </div>
+       <div id="resources-section" class="section-view">
+    <h2>ACADEMIC RESOURCES</h2>
+    
+    <div class="card" id="resource-upload-box" style="display:none;">
+        <h3>Upload New Resource</h3>
+        <input type="text" id="newResTitle" placeholder="Document Title" class="input-control">
+        <input type="text" id="newResLink" placeholder="Link / Path" class="input-control">
+        <button onclick="uploadResource()">Upload File</button>
+    </div>
+    <div class="card">
+        <h3>Library</h3>
+        <div id="fullResourceList">Loading resources...</div>
+    </div>
+</div>
 
         <div id="settings-section" class="section-view">
     <h2>SYSTEM SETTINGS</h2>
     
     <div class="card">
         <h3>User Profile</h3>
-        <div class="list-item">
-            <strong>Username</strong> <span id="set-user">--</span>
-        </div>
-        <div class="list-item">
-            <strong>Role</strong> <span id="set-role">--</span>
-        </div>
-        <div class="list-item">
-            <strong>Coordinates</strong> <span id="set-addr">--</span>
-        </div>
+        <div class="list-item"><strong>Username</strong> <span id="set-user">--</span></div>
+        <div class="list-item"><strong>Role</strong> <span id="set-role">--</span></div>
+        <div class="list-item"><strong>Coordinates</strong> <span id="set-addr">--</span></div>
     </div>
+    
+    <div class="card" id="class-settings" style="display:none;">
+        <h3>Academic Configuration</h3>
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+            Current Class: <strong id="current-class-display" style="color:var(--accent-blue)">--</strong>
+        </p>
+        <label style="font-size:12px; color:var(--text-muted);">Change Class Group:</label>
+        <select id="editClassInput" class="input-control">
+            <option value="1A">Class 1A</option>
+            <option value="1B">Class 1B</option>
+            <option value="1C">Class 1C</option>
+            <option value="2A">Class 2A</option>
+            <option value="2B">Class 2B</option>
+        </select>
+        <button onclick="updateClassGroup()">Update Class & Timetable</button>
+    </div>
+    
+    <div class="card" id="hobby-settings" style="display:none;">
+        <h3>AI Parameters (Hobbies)</h3>
+        <input type="text" id="editHobbiesInput" class="input-control">
+        <button onclick="updateHobbies()">Update Algorithm</button>
+    </div>
+</div>
     
     <div class="card" id="class-settings" style="display:none;">
         <h3>Academic Configuration</h3>
