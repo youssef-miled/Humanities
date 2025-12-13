@@ -25,7 +25,6 @@ function toggleSignupFields() {
     const role = document.getElementById('signupRole').value;
     document.getElementById('student-only-fields').style.display = role === 'student' ? 'block' : 'none';
 }
-
 async function login() {
     const u = document.getElementById('loginUser').value;
     const p = document.getElementById('loginPass').value;
@@ -37,7 +36,20 @@ async function login() {
 
     try {
         const response = await fetch('api.php', { method: 'POST', body: formData });
-        const data = await response.json();
+        
+        // --- DIAGNOSTIC CODE START ---
+        // 1. Get the raw text from the server
+        const responseText = await response.text();
+        console.log("RAW SERVER RESPONSE:", responseText); // LOOK AT THIS IN CONSOLE
+
+        // 2. Check if the response is empty
+        if (!responseText) {
+            throw new Error("Server returned empty response");
+        }
+
+        // 3. Try to parse the text as JSON
+        const data = JSON.parse(responseText);
+        // --- DIAGNOSTIC CODE END ---
 
         if (data.status === 'success') {
             currentUser = data.user;
@@ -47,9 +59,9 @@ async function login() {
         }
     } catch (e) {
         console.error("Login Error:", e);
+        alert("Connection Error. Please check the Console (F12) for the 'RAW SERVER RESPONSE' message.");
     }
 }
-
 async function signup() {
     const formData = new FormData();
     formData.append('action', 'signup');
@@ -102,14 +114,84 @@ function initSession() {
 function logout() { location.reload(); }
 
 function setupDashboard() {
-    const div = document.getElementById('dash-content');
-    // Display dashboard based on role
+    const container = document.getElementById('dash-content');
+    container.innerHTML = "";
+
+    // Common Settings Fill
+    document.getElementById('set-user').textContent = currentUser.username;
+    document.getElementById('set-role').textContent = currentUser.role;
+    document.getElementById('set-addr').textContent = currentUser.address;
+    
     if(currentUser.role === 'student') {
-        div.innerHTML = `<h2>Welcome, ${currentUser.username}</h2><p>Engineering Class: ${currentUser.class_group}</p>`;
+        // Show Student Settings
+        document.getElementById('hobby-settings').style.display = 'block';
+        document.getElementById('class-settings').style.display = 'block'; // Show Class Edit
+        document.getElementById('editHobbiesInput').value = currentUser.hobbies || "";
+        document.getElementById('current-class-display').textContent = currentUser.class_group || "None";
+        document.getElementById('editClassInput').value = currentUser.class_group || "1A";
+    }
+
+    if(currentUser.role === 'professor') {
+        document.getElementById('resource-upload-box').style.display = 'block';
+        // ... (Keep your existing Professor HTML string here) ...
+        container.innerHTML = `
+            <h2>PROFESSOR CONTROL PANEL</h2>
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-val">120</div><div class="stat-label">Students</div></div>
+                <div class="stat-card"><div class="stat-val" id="p-hw-count">0</div><div class="stat-label">Active HW</div></div>
+                <div class="stat-card"><div class="stat-val" id="p-abs-count">0</div><div class="stat-label">My Absences</div></div>
+            </div>
+            `;
+        // === FIX: ACTUALLY LOAD DATA ===
+        updateProfLists(); 
     } else {
-        div.innerHTML = `<h2>Professor ${currentUser.username}</h2><p>Faculty Dashboard</p>`;
+        // STUDENT DASHBOARD
+        container.innerHTML = `
+            <h2>STUDENT OVERVIEW</h2>
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-val" id="s-hw-count">0</div><div class="stat-label">Assignments</div></div>
+                <div class="stat-card"><div class="stat-val">--</div><div class="stat-label">Avg Grade</div></div>
+            </div>
+            <div class="grid-layout">
+                <div class="card">
+                    <h3>Active Homework</h3>
+                    <div id="studentHwList">Loading...</div>
+                </div>
+                </div>
+        `;
+        // === FIX: ACTUALLY LOAD DATA ===
+        updateStudentLists(); 
     }
 }
+async function updateClassGroup() {
+    const newClass = document.getElementById('editClassInput').value;
+    
+    // Create form data for API
+    const formData = new FormData();
+    formData.append('action', 'update_class'); // We need to add this to PHP next
+    formData.append('user_id', currentUser.id);
+    formData.append('class_group', newClass);
+    
+    try {
+        const response = await fetch('api.php', { method: 'POST', body: formData });
+        const data = await response.json();
+        
+        if(data.status === 'success') {
+            currentUser.class_group = newClass;
+            document.getElementById('current-class-display').textContent = newClass;
+            alert("Class updated to " + newClass + ". Timetable will refresh.");
+            
+            // Refresh data
+            loadTimetable(); 
+        } else {
+            alert("Error updating class");
+        }
+    } catch(e) {
+        console.error(e);
+        alert("Connection error");
+    }
+}
+
 
 // --- LINK 3: DATABASE TIMETABLE LOADING ---
 async function loadTimetable() {
