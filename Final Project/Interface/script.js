@@ -313,3 +313,72 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 });
+// --- LIST UPDATERS (Paste this at the bottom of script.js) ---
+
+function updateProfLists() {
+    // 1. Update Stats
+    document.getElementById('p-hw-count').innerText = db.homework.length;
+    document.getElementById('p-abs-count').innerText = db.absences.length;
+    
+    // 2. Update Excuses List
+    const excusesContainer = document.getElementById('profExcusesList');
+    if (excusesContainer) {
+        if (db.excuses.length === 0) {
+            excusesContainer.innerHTML = '<div class="list-item"><small>No pending excuses.</small></div>';
+        } else {
+            excusesContainer.innerHTML = db.excuses.map(e => 
+                `<div class="list-item">
+                    <strong>${e.student}</strong>
+                    <small>${e.date}: ${e.reason}</small>
+                 </div>`
+            ).join('');
+        }
+    }
+}
+
+function updateStudentLists() {
+    // 1. Update Stats
+    document.getElementById('s-hw-count').innerText = db.homework.length;
+    
+    // 2. Update Homework List
+    const hwList = document.getElementById('studentHwList');
+    if (hwList) {
+        if (db.homework.length === 0) {
+            hwList.innerHTML = '<div class="list-item"><small>No active homework.</small></div>';
+        } else {
+            hwList.innerHTML = db.homework.map(h => 
+                `<div class="list-item">
+                    <strong style="color:${h.priority==='high'?'#ef4444':'inherit'}">${h.title}</strong>
+                    <small>Due: ${h.due}</small>
+                 </div>`
+            ).join('');
+        }
+    }
+
+    // 3. Update Grades List
+    const gradeList = document.getElementById('studentGradeList');
+    if (gradeList) {
+        // Filter grades for current user OR demo user
+        const myGrades = db.grades.filter(g => g.student === currentUser.username || g.student === 'demo');
+        
+        if (myGrades.length === 0) {
+            gradeList.innerHTML = '<div class="list-item"><small>No grades recorded.</small></div>';
+        } else {
+            gradeList.innerHTML = myGrades.map(g => 
+                `<div class="list-item">
+                    <strong>${g.subject}</strong>
+                    <span class="tag tag-green">${g.val}/20</span>
+                 </div>`
+            ).join('');
+        }
+    }
+
+    // 4. Update Visits List
+    const visitList = document.getElementById('visitList');
+    if (visitList) {
+        const myVisits = db.visits.filter(v => v.student === currentUser.username);
+        visitList.innerHTML = myVisits.map(v => 
+            `<div class="list-item"><small>Trip Scheduled: ${v.date}</small></div>`
+        ).join('');
+    }
+}
